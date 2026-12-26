@@ -14,12 +14,26 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
-      - name: Grant execute permission for gradlew
-        run: chmod +x gradlew
-      - name: Build mod
-        run: ./gradlew build
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Locate project root and build mod
+        run: |
+          if [ -f "build.gradle" ]; then
+            WORKDIR="."
+          elif [ -f "shipyyyychka/build.gradle" ]; then
+            WORKDIR="shipyyyychka"
+          else
+            echo "build.gradle not found"
+            exit 1
+          fi
+          cd "$WORKDIR"
+          if [ ! -f "./gradlew" ]; then
+            gradle wrapper --gradle-version 8.14 --distribution-type bin
+          fi
+          chmod +x gradlew
+          ./gradlew build
+          echo "JAR_DIR=$WORKDIR/build/libs" >> "$GITHUB_ENV"
       - name: Upload JAR
         uses: actions/upload-artifact@v4
         with:
           name: mod-jar
-          path: build/libs/*.jar
+          path: ${{ env.JAR_DIR }}/*.jar
