@@ -17,14 +17,23 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Locate project root and build mod
         run: |
-          if [ -f "build.gradle" ]; then
-            WORKDIR="."
-          elif [ -f "shipyyyychka/build.gradle" ]; then
-            WORKDIR="shipyyyychka"
-          else
-            echo "build.gradle not found"
+          echo "=== Файлы в репозитории ==="
+          ls -la
+          # Если загружен zip-архив, распакуем его автоматически
+          for z in *.zip; do
+            if [ -f "$z" ]; then
+              echo "Распаковка $z..."
+              unzip -o "$z"
+            fi
+          done
+          # Ищем build.gradle на любой глубине
+          BUILD_FILE=$(find . -maxdepth 4 -name "build.gradle" | head -n 1)
+          if [ -z "$BUILD_FILE" ]; then
+            echo "ОШИБКА: build.gradle не найден. Загрузите файлы мода или zip-архив в репозиторий."
             exit 1
           fi
+          WORKDIR=$(dirname "$BUILD_FILE")
+          echo "Найден проект в: $WORKDIR"
           cd "$WORKDIR"
           if [ ! -f "./gradlew" ]; then
             gradle wrapper --gradle-version 8.14 --distribution-type bin
